@@ -95,7 +95,7 @@ function result(){
 intro();
 const studio=$('studio'), draw=$('draw');
 const NS='http://www.w3.org/2000/svg';
-let current=null, codePromise=null;
+let current=null;
 function svg(tag,attrs){const x=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x;}
 function render(animate=true){
  draw.replaceChildren();
@@ -123,16 +123,10 @@ function render(animate=true){
 function openStudio(id,name){
  current=id;
  $('studio-title').textContent=name;$('studio-note').textContent=TURTLE[id].note;
- $('code').textContent='Завантаження коду…';$('code-wrap').open=false;
- $('copy').textContent='Копіювати код';
+
  $('download').href='python/'+id+'.py';$('download').download='turtle-'+id+'.py';
- codePromise=Promise.resolve(PYTHON_SOURCES[id]);
- codePromise.then(code=>{if(current===id)$('code').textContent=code;}).catch(()=>{if(current===id)$('code').textContent='Не вдалося показати код. Скористайся кнопкою завантаження .py.';});
+
  studio.showModal(); render(true);
 }
 $('studio-close').addEventListener('click',()=>studio.close());
 $('replay').addEventListener('click',()=>render(true));$('finish-draw').addEventListener('click',()=>render(false));
-$('copy').addEventListener('click',async()=>{
- try{const code=await codePromise;await navigator.clipboard.writeText(code);$('copy').textContent='Скопійовано';}
- catch{const selection=getSelection();if(selection){const range=document.createRange();range.selectNodeContents($('code'));selection.removeAllRanges();selection.addRange(range);}$('copy').textContent='Код виділено для копіювання';}
-});
