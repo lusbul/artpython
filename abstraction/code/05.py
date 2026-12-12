@@ -48,21 +48,21 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # Після Мондріана: нерівномірна сітка та три основні кольори.
-ЧЕРВОНИЙ = "#bd3d34"
-СИНІЙ = "#234f89"
-ЖОВТИЙ = "#edbf43"
-МЕЖА_X = -42
+RED = "#bd3d34"
+BLUE = "#234f89"
+YELLOW = "#edbf43"
+X_BOUNDARY = -42
 
 def draw_scene():
     l,b=-211,-211
     r,t=211,211
     rect(l,b,422,422,"#fcf7e9")
-    rect(МЕЖА_X,26,r-МЕЖА_X,t-26,ЧЕРВОНИЙ)
-    rect(l,b,МЕЖА_X-l,121,СИНІЙ)
-    rect(140,b,r-140,103,ЖОВТИЙ)
-    for p,q in [((МЕЖА_X,b),(МЕЖА_X,t)),((l,26),(r,26)),
-                ((l,-90),(МЕЖА_X,-90)),((140,b),(140,26)),
-                ((140,-108),(r,-108)),((l,107),(МЕЖА_X,107))]:
+    rect(X_BOUNDARY,26,r-X_BOUNDARY,t-26,RED)
+    rect(l,b,X_BOUNDARY-l,121,BLUE)
+    rect(140,b,r-140,103,YELLOW)
+    for p,q in [((X_BOUNDARY,b),(X_BOUNDARY,t)),((l,26),(r,26)),
+                ((l,-90),(X_BOUNDARY,-90)),((140,b),(140,26)),
+                ((140,-108),(r,-108)),((l,107),(X_BOUNDARY,107))]:
         line([p,q],"#22232a",10)
     line([(l,b),(r,b),(r,t),(l,t),(l,b)],"#22232a",5)
 

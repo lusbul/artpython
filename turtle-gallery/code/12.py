@@ -36,36 +36,36 @@ def rect(x,y,w,h,color):
     line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],color,1,color)
 
 # Міст. Трикутна ферма повторюється над річкою.
-КІЛЬКІСТЬ_ПРОЛЬОТІВ = 8
-ПОСІВ = 12
-випадок = random.Random(ПОСІВ)
+SPAN_COUNT = 8
+SEED = 12
+rng = random.Random(SEED)
 
-def відтінок(a,b,t):
+def tint(a,b,t):
     return "#"+"".join(f"{round(u+(v-u)*t):02x}" for u,v in zip(a,b))
 
 # Шари неба та річки. На горизонті — низький далекий берег.
 for i in range(28):
     rect(-260, -84 + i*12.3, 520, 12.5,
-         відтінок((239,193,147),(64,104,148),i/27))
+         tint((239,193,147),(64,104,148),i/27))
 for i in range(19):
     rect(-260, -260 + i*9.4, 520, 9.6,
-         відтінок((26,72,94),(116,132,144),i/18))
-край=[(x,-80+8*sin(x/75)+3*sin(x/10)) for x in range(-260,261,5)]
-line(край+[(260,-103),(-260,-103)],"#536670",2,"#536670")
+         tint((26,72,94),(116,132,144),i/18))
+edge=[(x,-80+8*sin(x/75)+3*sin(x/10)) for x in range(-260,261,5)]
+line(edge+[(260,-103),(-260,-103)],"#536670",2,"#536670")
 dot(-153,109,29,"#ffdf9d")
 for _ in range(110):
-    x=випадок.randint(-250,245)
-    y=випадок.randint(-254,-107)
-    довжина=випадок.randint(4,25)
-    тон=випадок.choice(["#5b91a4","#749da8","#9da6a4","#3e748b"])
-    line([(x,y),(x+довжина,y+1)],тон,1)
+    x=rng.randint(-250,245)
+    y=rng.randint(-254,-107)
+    length=rng.randint(4,25)
+    shade=rng.choice(["#5b91a4","#749da8","#9da6a4","#3e748b"])
+    line([(x,y),(x+length,y+1)],shade,1)
 
 # Теплі відблиски від мосту на воді.
 for x in (-179,-63,65,183):
     for i in range(10):
         y=-125-i*11
-        m=x+випадок.randint(-8,8)
-        w=випадок.randint(3,14)+i
+        m=x+rng.randint(-8,8)
+        w=rng.randint(3,14)+i
         line([(m-w,y),(m+w,y)],"#b89b77" if i<4 else "#779399",2)
 
 # Опори: різні тони передньої та бічної граней додають об'єму.
@@ -77,28 +77,28 @@ for x in (-181,-62,62,178):
     line([(x-17,-27),(x+23,-27)],"#524a48",3)
     line([(x-7,-39),(x-8,-108)],"#b4a090",2)
 
-ЛІВО = -240
-ПРАВО = 240
-НИЗ = -12
-ВЕРХ = 69
-крок = (ПРАВО-ЛІВО)/КІЛЬКІСТЬ_ПРОЛЬОТІВ
+LEFT = -240
+RIGHT = 240
+BOTTOM = -12
+TOP = 69
+step = (RIGHT-LEFT)/SPAN_COUNT
 
 # Дальня ферма дещо зміщена вбік, тож видно ширину полотна.
-for dx,dy,темний,світлий in [(9,11,"#6b584c","#9a7960"),(0,0,"#524e53","#ebbf7c")]:
-    for y in (НИЗ,ВЕРХ):
-        line([(ЛІВО+dx,y+dy),(ПРАВО+dx,y+dy)],темний,8 if dx==0 else 5)
-        line([(ЛІВО+dx,y+dy+2),(ПРАВО+dx,y+dy+2)],світлий,2)
-    for i in range(КІЛЬКІСТЬ_ПРОЛЬОТІВ):
-        x=ЛІВО+i*крок+dx
-        a,b,c=(x,НИЗ+dy),(x+крок/2,ВЕРХ+dy),(x+крок,НИЗ+dy)
-        line([a,b,c],темний,7 if dx==0 else 4)
-        line([(a[0],a[1]+2),(b[0],b[1]+2),(c[0],c[1]+2)],світлий,2)
+for dx,dy,dark,light in [(9,11,"#6b584c","#9a7960"),(0,0,"#524e53","#ebbf7c")]:
+    for y in (BOTTOM,TOP):
+        line([(LEFT+dx,y+dy),(RIGHT+dx,y+dy)],dark,8 if dx==0 else 5)
+        line([(LEFT+dx,y+dy+2),(RIGHT+dx,y+dy+2)],light,2)
+    for i in range(SPAN_COUNT):
+        x=LEFT+i*step+dx
+        a,b,c=(x,BOTTOM+dy),(x+step/2,TOP+dy),(x+step,BOTTOM+dy)
+        line([a,b,c],dark,7 if dx==0 else 4)
+        line([(a[0],a[1]+2),(b[0],b[1]+2),(c[0],c[1]+2)],light,2)
         if dx==0:
             for vx,vy in (a,b):
                 dot(vx,vy,3,"#e9bf86")
 
-line([(ЛІВО,-19),(ПРАВО,-19),(ПРАВО+9,-9),(ЛІВО+9,-9)],"#524a46",2,"#66564d")
-line([(ЛІВО,-10),(ПРАВО,-10)],"#cfac78",3)
+line([(LEFT,-19),(RIGHT,-19),(RIGHT+9,-9),(LEFT+9,-9)],"#524a46",2,"#66564d")
+line([(LEFT,-10),(RIGHT,-10)],"#cfac78",3)
 
 screen.update()
 turtle.done()

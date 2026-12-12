@@ -48,7 +48,7 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # Різдвяний потяг. Усе, що належить потягу, має спільний зсув x.
-ДОВЖИНА_КОЛА = 850
+LOOP_LENGTH = 850
 
 def draw_scene():
     for r, c in [(206,"#13364e"),(171,"#193d54"),(134,"#234860")]:
@@ -71,23 +71,23 @@ def draw_scene():
         line([(x,-149),(x-8,-187)],"#9a9285",4)
 
 def draw_motion(t):
-    x = -330 + ДОВЖИНА_КОЛА*t
-    def коробка(a,y,w,h,c):rect(x+a,y,w,h,c)
-    def коло(a,y,r,c):dot(x+a,y,r,c)
+    x = -330 + LOOP_LENGTH*t
+    def box(a,y,w,h,c):rect(x+a,y,w,h,c)
+    def circle(a,y,r,c):dot(x+a,y,r,c)
     for a,c in [(-188,"#9a3347"),(-94,"#387363"),(0,"#a23848")]:
-        коробка(a,-139,80,42,c);коробка(a-3,-101,86,8,"#f2bd67")
-        for j in (13,39,63):коробка(a+j,-123,10,14,"#ffe6a1")
+        box(a,-139,80,42,c);box(a-3,-101,86,8,"#f2bd67")
+        for j in (13,39,63):box(a+j,-123,10,14,"#ffe6a1")
         for j in (17,60):
-            коло(a+j,-145,12,"#25404e");коло(a+j,-145,4,"#eeaf60")
+            circle(a+j,-145,12,"#25404e");circle(a+j,-145,4,"#eeaf60")
             u=t*16*pi
             line([(x+a+j-8*cos(u),-145-8*sin(u)),(x+a+j+8*cos(u),-145+8*sin(u))],"#9b7660",1)
-    коробка(70,-130,16,16,"#c44b4d")
-    коробка(13,-99,37,31,"#ac414c");коробка(8,-71,48,7,"#f0c176")
-    коробка(24,-92,16,14,"#ffe5a2");коробка(60,-99,9,24,"#5f484a")
-    коло(87,-122,7,"#ffe39b")
+    box(70,-130,16,16,"#c44b4d")
+    box(13,-99,37,31,"#ac414c");box(8,-71,48,7,"#f0c176")
+    box(24,-92,16,14,"#ffe5a2");box(60,-99,9,24,"#5f484a")
+    circle(87,-122,7,"#ffe39b")
     for i in range(4):
         phase=(t*3+i*.25)%1
-        коло(63-34*phase,-68+72*phase,5+7*phase,["#9caab4","#bcc7ca","#dbe3e1","#e2e7e3"][i])
+        circle(63-34*phase,-68+72*phase,5+7*phase,["#9caab4","#bcc7ca","#dbe3e1","#e2e7e3"][i])
 
 # Нерухомий фон малюємо один раз. У кожному кадрі стираємо
 # лише рухомий шар і малюємо його знову для нового значення t.
@@ -95,15 +95,15 @@ from time import monotonic
 
 draw_scene()
 pen = foreground
-початок = monotonic()
-ПЕРІОД = 4.0
+start = monotonic()
+PERIOD = 4.0
 
-def кадр():
-    t = ((monotonic()-початок) % ПЕРІОД) / ПЕРІОД
+def frame():
+    t = ((monotonic()-start) % PERIOD) / PERIOD
     foreground.clear()
     draw_motion(t)
     screen.update()
-    screen.ontimer(кадр, 70)
+    screen.ontimer(frame, 70)
 
-кадр()
+frame()
 turtle.done()

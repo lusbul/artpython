@@ -48,16 +48,16 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # За мотивами «Білого на білому». Теплий і холодний відтінки білого.
-ТЛО = "#f6edd8"
-ФІГУРА = "#fffdf4"
-КУТ = 17
+BACKDROP = "#f6edd8"
+SHAPE_COLOR = "#fffdf4"
+ANGLE = 17
 
 def draw_scene():
-    rect(-212,-212,424,424,ТЛО)
-    a=radians(КУТ)
-    шаблон=[(-123,-123),(123,-123),(123,123),(-123,123)]
-    кути=[(-19+x*cos(a)-y*sin(a),16+x*sin(a)+y*cos(a)) for x,y in шаблон]
-    line(кути,ФІГУРА,1,ФІГУРА)
+    rect(-212,-212,424,424,BACKDROP)
+    a=radians(ANGLE)
+    pattern=[(-123,-123),(123,-123),(123,123),(-123,123)]
+    vertices=[(-19+x*cos(a)-y*sin(a),16+x*sin(a)+y*cos(a)) for x,y in pattern]
+    line(vertices,SHAPE_COLOR,1,SHAPE_COLOR)
 
 draw_scene()
 screen.update()

@@ -48,11 +48,11 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # Гірлянда. Індекс лампочки визначає фазу її миготіння.
-ЛАМПОЧОК = 11
-ПАЛІТРА = ["#e76f67", "#f7c16b", "#75bb9e", "#81c8e2"]
+BULB_COUNT = 11
+PALETTE = ["#e76f67", "#f7c16b", "#75bb9e", "#81c8e2"]
 
-def точка(i):
-    x = -225 + i*450/(ЛАМПОЧОК-1)
+def scene_point(i):
+    x = -225 + i*450/(BULB_COUNT-1)
     y = 96 + 76*(x/225)**2
     return x, y
 
@@ -66,21 +66,21 @@ def draw_scene():
     rect(-6,-132,12,250,"#576273")
     rect(-179,-7,358,10,"#576273")
     rect(-220,-159,440,12,"#6f685f")
-    line([точка(i/3) for i in range((ЛАМПОЧОК-1)*3+1)],"#5b8c72",4)
+    line([scene_point(i/3) for i in range((BULB_COUNT-1)*3+1)],"#5b8c72",4)
 
 def draw_motion(t):
-    for i in range(ЛАМПОЧОК):
-        x,y=точка(i)
-        колір = ПАЛІТРА[i%len(ПАЛІТРА)]
-        сила = (1+sin(2*pi*(t-i*.13)))/2
+    for i in range(BULB_COUNT):
+        x,y=scene_point(i)
+        scene_color = PALETTE[i%len(PALETTE)]
+        intensity = (1+sin(2*pi*(t-i*.13)))/2
         line([(x,y),(x,y-13)],"#507364",3)
         rect(x-5,y-16,10,7,"#5f6a64")
-        if сила > .63:
-            dot(x,y-26,14+8*сила,"#38525f")
-            ellipse(x,y-25,9,12,колір,0,колір,1)
+        if intensity > .63:
+            dot(x,y-26,14+8*intensity,"#38525f")
+            ellipse(x,y-25,9,12,scene_color,0,scene_color,1)
             dot(x-2,y-22,3,"#fff1cb")
         else:
-            ellipse(x,y-25,9,12,колір,0,"#374655",1)
+            ellipse(x,y-25,9,12,scene_color,0,"#374655",1)
 
 # Нерухомий фон малюємо один раз. У кожному кадрі стираємо
 # лише рухомий шар і малюємо його знову для нового значення t.
@@ -88,15 +88,15 @@ from time import monotonic
 
 draw_scene()
 pen = foreground
-початок = monotonic()
-ПЕРІОД = 4.0
+start = monotonic()
+PERIOD = 4.0
 
-def кадр():
-    t = ((monotonic()-початок) % ПЕРІОД) / ПЕРІОД
+def frame():
+    t = ((monotonic()-start) % PERIOD) / PERIOD
     foreground.clear()
     draw_motion(t)
     screen.update()
-    screen.ontimer(кадр, 70)
+    screen.ontimer(frame, 70)
 
-кадр()
+frame()
 turtle.done()

@@ -48,7 +48,7 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # Привіт від сніговика. Руку обертаємо навколо плеча.
-РОЗМАХ = 25
+SWING = 25
 
 def draw_scene():
     for r,c in [(204,"#153954"),(164,"#1c4563"),(124,"#274f6c")]:
@@ -74,7 +74,7 @@ def draw_scene():
     rect(-31,80,67,53,"#263e57");rect(-31,81,67,11,"#bf5263")
 
 def draw_motion(t):
-    a=radians(РОЗМАХ*sin(2*pi*t))
+    a=radians(SWING*sin(2*pi*t))
     def p(q):
         x,y=q
         return (50+x*cos(a)-y*sin(a),-39+x*sin(a)+y*cos(a))
@@ -88,15 +88,15 @@ from time import monotonic
 
 draw_scene()
 pen = foreground
-початок = monotonic()
-ПЕРІОД = 4.0
+start = monotonic()
+PERIOD = 4.0
 
-def кадр():
-    t = ((monotonic()-початок) % ПЕРІОД) / ПЕРІОД
+def frame():
+    t = ((monotonic()-start) % PERIOD) / PERIOD
     foreground.clear()
     draw_motion(t)
     screen.update()
-    screen.ontimer(кадр, 70)
+    screen.ontimer(frame, 70)
 
-кадр()
+frame()
 turtle.done()

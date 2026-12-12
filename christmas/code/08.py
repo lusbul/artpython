@@ -97,15 +97,15 @@ from time import monotonic
 
 draw_scene()
 pen = foreground
-початок = monotonic()
-ПЕРІОД = 4.0
+start = monotonic()
+PERIOD = 4.0
 
-def кадр():
-    t = ((monotonic()-початок) % ПЕРІОД) / ПЕРІОД
+def frame():
+    t = ((monotonic()-start) % PERIOD) / PERIOD
     foreground.clear()
     draw_motion(t)
     screen.update()
-    screen.ontimer(кадр, 70)
+    screen.ontimer(frame, 70)
 
-кадр()
+frame()
 turtle.done()

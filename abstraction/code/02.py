@@ -48,18 +48,18 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # За мотивами «Чорного квадрата». Це геометрична вправа, не копія.
-СТОРОНА = 263
-ЗСУВ_X = -8
-КУТ = -2
+SIDE = 263
+X_OFFSET = -8
+ANGLE = -2
 
 def draw_scene():
     rect(-212,-212,424,424,"#efe3c8")
-    a=radians(КУТ)
-    b=СТОРОНА/2
+    a=radians(ANGLE)
+    b=SIDE/2
     # Від локальних координат до координат картини.
-    точки=[(ЗСУВ_X+x*cos(a)-y*sin(a),6+x*sin(a)+y*cos(a))
+    scene_points=[(X_OFFSET+x*cos(a)-y*sin(a),6+x*sin(a)+y*cos(a))
            for x,y in [(-b,-b),(b,-b),(b,b),(-b,b)]]
-    line(точки,"#171a1e",1,"#171a1e")
+    line(scene_points,"#171a1e",1,"#171a1e")
 
 draw_scene()
 screen.update()

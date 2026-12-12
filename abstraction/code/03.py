@@ -48,17 +48,17 @@ def rect(x, y, w, h, color):
     line([(x,y), (x+w,y), (x+w,y+h), (x,y+h)], color, 1, color)
 
 # За мотивами «Червоного квадрата». Напрям змінює відчуття руху.
-КУТ = 10
-СТОРОНА = 247
+ANGLE = 10
+SIDE = 247
 
 def draw_scene():
     rect(-212,-212,424,424,"#f6ebd7")
-    a=radians(КУТ)
-    b=СТОРОНА/2
-    точки=[]
+    a=radians(ANGLE)
+    b=SIDE/2
+    scene_points=[]
     for x,y in [(-b,-b),(b,-b),(b,b),(-b,b)]:
-        точки.append((14+x*cos(a)-y*sin(a),23+x*sin(a)+y*cos(a)))
-    line(точки,"#bb322a",1,"#bb322a")
+        scene_points.append((14+x*cos(a)-y*sin(a),23+x*sin(a)+y*cos(a)))
+    line(scene_points,"#bb322a",1,"#bb322a")
 
 draw_scene()
 screen.update()

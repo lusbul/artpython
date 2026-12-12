@@ -36,8 +36,8 @@ def rect(x,y,w,h,color):
     line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],color,1,color)
 
 # Соняшник. Спершу пелюстки, тоді насінини за золотим кутом.
-ЗОЛОТИЙ_КУТ = 137.5
-ЦЕНТР_Y = 20
+GOLDEN_ANGLE = 137.5
+CENTER_Y = 20
 
 # Листя і стебло позаду квітки.
 line([(0, -43), (-7, -125), (-17, -199), (-18, -250)], "#57783b", 15)
@@ -49,28 +49,28 @@ line([(-9, -221), (32, -175), (118, -174), (90, -215),
 line([(-4, -225), (50, -205), (106, -181)], "#739752", 2)
 
 # Два ряди пелюсток з невеликим зміщенням.
-for ряд, пелюсток, відстань in [(0, 28, 143), (1, 26, 129)]:
-    for i in range(пелюсток):
-        кут = (i + ряд / 2) * 360 / пелюсток
-        a = radians(кут)
-        x, y = відстань * cos(a), ЦЕНТР_Y + відстань * sin(a)
-        тон = (["#dc851e", "#e49725", "#eea42c"] if ряд == 0
+for row, petal_count, distance in [(0, 28, 143), (1, 26, 129)]:
+    for i in range(petal_count):
+        scene_angle = (i + row / 2) * 360 / petal_count
+        a = radians(scene_angle)
+        x, y = distance * cos(a), CENTER_Y + distance * sin(a)
+        shade = (["#dc851e", "#e49725", "#eea42c"] if row == 0
                else ["#f4bb33", "#fcc74b", "#fbd35f"])[i % 3]
-        ellipse(x, y, 53 - 5*ряд + i % 4, 12 + i % 3,
-                "#bc6b16", кут, тон, 1)
-        if ряд == 1:
-            line([((відстань-14)*cos(a), ЦЕНТР_Y+(відстань-14)*sin(a)),
-                  ((відстань+29)*cos(a), ЦЕНТР_Y+(відстань+29)*sin(a))],
+        ellipse(x, y, 53 - 5*row + i % 4, 12 + i % 3,
+                "#bc6b16", scene_angle, shade, 1)
+        if row == 1:
+            line([((distance-14)*cos(a), CENTER_Y+(distance-14)*sin(a)),
+                  ((distance+29)*cos(a), CENTER_Y+(distance+29)*sin(a))],
                  "#f9d96d", 1)
 
 # Темне осердя. Щоб побачити інший візерунок, змініть ЗОЛОТИЙ_КУТ.
-dot(0, ЦЕНТР_Y, 107, "#57371f")
-dot(-2, ЦЕНТР_Y + 2, 99, "#483326")
+dot(0, CENTER_Y, 107, "#57371f")
+dot(-2, CENTER_Y + 2, 99, "#483326")
 for i in range(580):
-    кут = radians(i * ЗОЛОТИЙ_КУТ)
+    scene_angle = radians(i * GOLDEN_ANGLE)
     r = 4.05 * sqrt(i)
-    тон = ["#9f7447", "#62452e", "#cb9861", "#775337"][i % 4]
-    dot(r * cos(кут), ЦЕНТР_Y + r * sin(кут), 1.8 + i % 3 * .22, тон)
+    shade = ["#9f7447", "#62452e", "#cb9861", "#775337"][i % 4]
+    dot(r * cos(scene_angle), CENTER_Y + r * sin(scene_angle), 1.8 + i % 3 * .22, shade)
 
 screen.update()
 turtle.done()

@@ -49,30 +49,30 @@ def rect(x, y, w, h, color):
 
 def draw_scene():
     # Змінюйте ЗСУВ на 1 або 2: мотив залишиться, а ритм кольорів зміниться.
-    ЗСУВ = 0
-    КРОК = 96
-    палітра = ["#294565", "#e5a337", "#ad3442", "#4f8c81", "#eddbb9"]
-    фон = "#f4ede1"
+    OFFSET = 0
+    STEP = 96
+    palette = ["#294565", "#e5a337", "#ad3442", "#4f8c81", "#eddbb9"]
+    backdrop = "#f4ede1"
 
-    def чверть(x, y, r, початок, колір):
-        кути = [radians(початок+90*i/20) for i in range(21)]
-        дуга = [(x+r*cos(t), y+r*sin(t)) for t in кути]
-        line([(x,y)]+дуга, колір, 1, колір)
+    def quarter(x, y, r, start, scene_color):
+        vertices = [radians(start+90*i/20) for i in range(21)]
+        arc = [(x+r*cos(t), y+r*sin(t)) for t in vertices]
+        line([(x,y)]+arc, scene_color, 1, scene_color)
 
-    for ряд in range(4):
-        for стовпець in range(4):
-            x, y = -2*КРОК+стовпець*КРОК, -2*КРОК+ряд*КРОК
-            rect(x, y, КРОК, КРОК, палітра[(ряд+2*стовпець+ЗСУВ)%5])
+    for row in range(4):
+        for column in range(4):
+            x, y = -2*STEP+column*STEP, -2*STEP+row*STEP
+            rect(x, y, STEP, STEP, palette[(row+2*column+OFFSET)%5])
             # Поворот мотиву на 90° змінює кут, із якого виростає дуга.
-            кут = (ряд+стовпець+2*ряд*стовпець)%4
-            ox, oy = [(0,0),(КРОК,0),(КРОК,КРОК),(0,КРОК)][кут]
+            scene_angle = (row+column+2*row*column)%4
+            ox, oy = [(0,0),(STEP,0),(STEP,STEP),(0,STEP)][scene_angle]
             for i, r in enumerate([.96,.71,.46,.21]):
-                колір = палітра[(2*ряд+стовпець+i+1+ЗСУВ)%5]
-                чверть(x+ox,y+oy,КРОК*r,90*кут,колір)
+                scene_color = palette[(2*row+column+i+1+OFFSET)%5]
+                quarter(x+ox,y+oy,STEP*r,90*scene_angle,scene_color)
 
     # Вузька світла рамка відокремлює орнамент від фону.
-    b = 2*КРОК+4
-    line([(-b,-b),(b,-b),(b,b),(-b,b),(-b,-b)],фон,7)
+    b = 2*STEP+4
+    line([(-b,-b),(b,-b),(b,b),(-b,b),(-b,-b)],backdrop,7)
 
 draw_scene()
 screen.update()
