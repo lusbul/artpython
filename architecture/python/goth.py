@@ -27,7 +27,8 @@ screen.setup(620, 430)
 screen.title("Готика")
 screen.bgcolor("#f8fbf9")
 screen.tracer(0)
-pen = turtle.Turtle(visible=False)
+pen = turtle.Turtle()
+pen.hideturtle()
 pen.speed(0)
 
 # Кожен рядок додає частину будівлі. Можна змінити колір або товщину.
@@ -60,4 +61,4 @@ draw_line([(0, 80), (0, 56)], "#654887", 2.1)
 draw_line([(-149, -103), (149, -103), (149, -110), (-149, -110), (-149, -103)], "#654887", 2, "#bca8c9")
 
 screen.update()
-screen.exitonclick()
+turtle.done()

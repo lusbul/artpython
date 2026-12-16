@@ -95,7 +95,8 @@ line([(-260, -143), (-178, -132), (-93, -143), (-48, -141), (18, -127),
       (62, -122), (105, -130), (128, -128), (166, -120), (216, -126)],
      "#867078", 2)
 
-spread = random.Random(15)
+random.seed(15)
+spread = random
 for i in range(41):
     x = spread.randint(-250, 250)
     y = spread.randint(-255, -169)

@@ -1,0 +1,24 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><style>body{margin:0}#stage{position:relative;width:560px;height:560px;transform-origin:top left}pre{white-space:pre-wrap;color:#952800}body{overflow:hidden}</style>
+<div id="stage"></div><pre></pre>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+<script>
+const q=new URLSearchParams(location.search),w=Number(q.get('w'))||560,h=Number(q.get('h'))||560
+const stage=document.getElementById('stage')
+stage.style.width=w+'px'
+stage.style.height=h+'px'
+function fit(){document.querySelector('#stage').style.transform='scale('+innerWidth/w+')'}
+onresize=fit;fit()
+onmessage=async event=>{
+ if(event.source!==parent)return
+ onmessage=null
+ try{
+ if(!window.Sk||!Sk.builtinFiles)throw Error("Не завантажився Python. Перевірте з’єднання й повторіть запуск.")
+ Sk.configure({__future__:Sk.python3,execLimit:6000,read:path=>{if(!(path in Sk.builtinFiles.files))throw Error(path);return Sk.builtinFiles.files[path]},output:s=>parent.postMessage({out:s},'*')})
+ Sk.TurtleGraphics={target:'stage',width:w,height:h}
+ await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,event.data,true))
+ parent.postMessage({done:true},'*')
+ }catch(e){parent.postMessage({error:String(e)},'*')}
+}
+parent.postMessage({ready:true},'*')
+</script></html>

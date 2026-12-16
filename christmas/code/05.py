@@ -7,8 +7,10 @@ screen.setup(560, 560)
 screen.title('Різдвяний вінок')
 screen.bgcolor("#0d2437")
 screen.tracer(0)
-background = turtle.Turtle(visible=False)
-foreground = turtle.Turtle(visible=False)
+background = turtle.Turtle()
+background.hideturtle()
+foreground = turtle.Turtle()
+foreground.hideturtle()
 pen = background
 
 def line(points, color="#fff", width=2, fill=None):
@@ -53,7 +55,8 @@ BRANCHES = 24
 RIBBON = "#ed5a70"
 
 def draw_scene():
-    rng = random.Random(5)
+    random.seed(5)
+    rng = random
     ellipse(0, 8, 123, 119, "#224942", width=14)
     greens = ("#338773", "#5eb496", "#2e705a", "#9acca0")
     for i in range(BRANCHES):

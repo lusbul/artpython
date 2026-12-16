@@ -27,7 +27,8 @@ screen.setup(620, 430)
 screen.title("Бароко")
 screen.bgcolor("#f8fbf9")
 screen.tracer(0)
-pen = turtle.Turtle(visible=False)
+pen = turtle.Turtle()
+pen.hideturtle()
 pen.speed(0)
 
 # Кожен рядок додає частину будівлі. Можна змінити колір або товщину.
@@ -73,4 +74,4 @@ draw_line([(151, -19), (137, -4), (117, -4), (100, -11), (82, -12)], "#a25069", 
 draw_line([(-135, -103), (135, -103), (135, -110), (-135, -110), (-135, -103)], "#a25069", 2, "#d49f9d")
 
 screen.update()
-screen.exitonclick()
+turtle.done()

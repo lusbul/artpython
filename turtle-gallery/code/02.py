@@ -38,7 +38,8 @@ def rect(x,y,w,h,color):
 # Червоний мак. Кожна пелюстка має вигнутий край і власний відтінок.
 ROTATION = -13
 SEED = 12
-rng = random.Random(SEED)
+random.seed(SEED)
+rng = random
 
 def curve(a, b, c, d, n=18):
     return [tuple((1-t)**3*a[k] + 3*t*(1-t)**2*b[k]

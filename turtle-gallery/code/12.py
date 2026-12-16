@@ -38,7 +38,8 @@ def rect(x,y,w,h,color):
 # Міст. Трикутна ферма повторюється над річкою.
 SPAN_COUNT = 8
 SEED = 12
-rng = random.Random(SEED)
+random.seed(SEED)
+rng = random
 
 def tint(a,b,t):
     return "#"+"".join(f"{round(u+(v-u)*t):02x}" for u,v in zip(a,b))

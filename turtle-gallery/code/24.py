@@ -38,7 +38,8 @@ def rect(x,y,w,h,color):
 # Пшеничне поле. Віддалене малюємо дрібніше, ближнє — детальніше.
 SEED = 24
 WHEAT_EAR_COUNT = 26
-rng = random.Random(SEED)
+random.seed(SEED)
+rng = random
 for band in range(34):
     t=band/33
     rgb=[int(a+(b-a)*t) for a,b in zip((245,192,117),(67,108,149))]

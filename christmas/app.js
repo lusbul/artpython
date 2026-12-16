@@ -77,7 +77,7 @@ $('speed').addEventListener('input',()=>{$('speed-label').value=$('speed').value
 $('png').addEventListener('click',()=>{if(!selected||!model)return;scene.toBlob(blob=>{if(!blob)return;const a=element('a');const url=URL.createObjectURL(blob);a.href=url;a.download='turtle-christmas-'+selected.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});});
 $('copy').addEventListener('click',async()=>{
  try{
-  if(!copyData&&selected){const r=await fetch('code/'+selected.id+'.py');if(!r.ok)throw Error();copyData=await r.text();}
+  if(!copyData&&selected){const r=await fetch($('download').href);if(!r.ok)throw Error();copyData=await r.text();}
   if(!copyData)throw Error();await navigator.clipboard.writeText(copyData);$('copy-status').textContent='Код скопійовано.';
  }catch{$('copy-status').textContent='Не вдалося скопіювати. Скористайтеся кнопкою «Завантажити .py».';}
 });
@@ -99,7 +99,7 @@ async function route(){
  goto($('prev'),PROJECTS[ix-1]);goto($('next'),PROJECTS[ix+1]);
  scene.setAttribute('aria-label',selected.title);
  $('video').src='media/'+id+'.mp4';$('video').poster='media/'+id+'.webp';
- $('download').href='code/'+id+'.py';$('download').download='turtle-christmas-'+id+'.py';
+ $('download').href='code/'+id+'.py?v=studio3';$('download').download='turtle-christmas-'+id+'.py';
  $('project-title').focus({preventScroll:true});$('project').scrollIntoView({block:'start',behavior:'instant'});
  render();
  try{
@@ -113,7 +113,7 @@ async function route(){
   clear(backCtx,model.bg);paint(backCtx,model.ops);
   frame=selected.motion?7:0;count=model.ops.length;
   elapsed=selected.motion?frame*4000/model.frames.length:3800;stamp=0;
-  $('core').textContent=model.core;
+  $('core').textContent=model.core.replace(/^( *)rng = random[.]Random[(]([^)]*)[)]/gm,'$1random.seed($2)\n$1rng = random').replaceAll('monotonic','time');
   for(const key of ['play','reset','finish','png','copy'])$(key).disabled=false;
   render();
  }catch{

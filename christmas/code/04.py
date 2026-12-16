@@ -7,8 +7,10 @@ screen.setup(560, 560)
 screen.title('Пряниковий будиночок')
 screen.bgcolor("#0d2437")
 screen.tracer(0)
-background = turtle.Turtle(visible=False)
-foreground = turtle.Turtle(visible=False)
+background = turtle.Turtle()
+background.hideturtle()
+foreground = turtle.Turtle()
+foreground.hideturtle()
 pen = background
 
 def line(points, color="#fff", width=2, fill=None):
@@ -51,7 +53,8 @@ def rect(x, y, w, h, color):
 CANDIES = ["#d25368", "#5eac97", "#e8ad56"]
 
 def draw_scene():
-    rng = random.Random(8)
+    random.seed(8)
+    rng = random
     icing, dough, shadow = "#fff2d2", "#aa6145", "#703d40"
     for i in range(53):
         x,y = rng.randint(-250,250),rng.randint(-161,246)

@@ -7,8 +7,10 @@ screen.setup(560, 560)
 screen.title('Дідух')
 screen.bgcolor("#0d2437")
 screen.tracer(0)
-background = turtle.Turtle(visible=False)
-foreground = turtle.Turtle(visible=False)
+background = turtle.Turtle()
+background.hideturtle()
+foreground = turtle.Turtle()
+foreground.hideturtle()
 pen = background
 
 def line(points, color="#fff", width=2, fill=None):
@@ -52,7 +54,8 @@ def rect(x, y, w, h, color):
 COUNT = 5
 
 def draw_scene():
-    rng = random.Random(33)
+    random.seed(33)
+    rng = random
     from math import atan2, degrees
     light, dark = "#f7cb77", "#ad6c3f"
 

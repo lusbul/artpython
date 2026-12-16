@@ -38,7 +38,8 @@ def rect(x,y,w,h,color):
 # Червона калина. Гроно будується гілочками та ягодами різного розміру.
 MAIN_BRANCH = (42, 142)
 SEED = 23
-rng = random.Random(SEED)
+random.seed(SEED)
+rng = random
 
 def leaf(x, y, scene_angle, scene_color):
     # П'ять лопатей і зубчастий край у локальних координатах.

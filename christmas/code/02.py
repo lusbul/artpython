@@ -7,8 +7,10 @@ screen.setup(560, 560)
 screen.title('Ялинка з іграшками')
 screen.bgcolor("#0d2437")
 screen.tracer(0)
-background = turtle.Turtle(visible=False)
-foreground = turtle.Turtle(visible=False)
+background = turtle.Turtle()
+background.hideturtle()
+foreground = turtle.Turtle()
+foreground.hideturtle()
 pen = background
 
 def line(points, color="#fff", width=2, fill=None):
@@ -54,7 +56,8 @@ ORNAMENT_COLORS = [(-25,115,"#cc4158"),(37,77,"#e6aa58"),(-55,39,"#4fadc4"),
            (-111,-105,"#4fadc4"),(116,-104,"#cc4158")]
    
 def draw_scene():
-    rng = random.Random(27)
+    random.seed(27)
+    rng = random
     for _ in range(53):  # Сніг, який не закриває прикрас.
         x, y = rng.randint(-250,250), rng.randint(-180,252)
         if abs(x) > 113 - .34*y:

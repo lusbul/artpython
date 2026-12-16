@@ -27,7 +27,8 @@ screen.setup(620, 430)
 screen.title("Ренесанс")
 screen.bgcolor("#f8fbf9")
 screen.tracer(0)
-pen = turtle.Turtle(visible=False)
+pen = turtle.Turtle()
+pen.hideturtle()
 pen.speed(0)
 
 # Кожен рядок додає частину будівлі. Можна змінити колір або товщину.
@@ -95,4 +96,4 @@ draw_line([(-172, 97), (172, 97), (172, 89), (-172, 89), (-172, 97)], "#9b6336",
 draw_line([(-164, -103), (164, -103), (164, -110), (-164, -110), (-164, -103)], "#9b6336", 2, "#c89a71")
 
 screen.update()
-screen.exitonclick()
+turtle.done()

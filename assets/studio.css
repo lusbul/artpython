@@ -1,0 +1,15 @@
+body:has(#ap-studio[open]){overflow:hidden}
+#ap-studio{width:min(1120px,96vw);max-width:96vw;max-height:94dvh;box-sizing:border-box;border:0;border-radius:18px;background:#fff;color:#153045;padding:16px;font:16px/1.45 system-ui}
+#ap-studio::backdrop{background:#091728b8}
+#ap-studio header,#ap-studio .ap-tools{position:static;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 12px;background:white;color:#153045}
+#ap-studio header{justify-content:space-between;font-size:21px}
+#ap-studio button,#ap-studio a{display:inline-block;background:#e8f2f6;color:#153045;border:0;padding:10px 14px;font:bold 15px/1.4 system-ui;border-radius:10px;cursor:pointer;text-decoration:none}
+#ap-studio [hidden]{display:none}
+#ap-studio #ap-run,#ap-edit{background:#08675f;color:white}
+#ap-studio button:disabled{opacity:.5}
+#ap-studio .ap-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+#ap-studio .ap-grid>*{min-width:0}
+#ap-studio textarea{display:block;box-sizing:border-box;width:100%;height:54dvh;padding:14px;background:#102b36;color:#fff;border:0;border-radius:12px;font:16px/1.5 monospace;resize:vertical;white-space:pre}
+#ap-art iframe{display:block;width:100%;border:0}
+#ap-status{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:6px}
+@media(max-width:760px){#ap-studio .ap-grid{grid-template-columns:1fr}#ap-studio textarea{height:32dvh}#ap-studio{padding:10px}}

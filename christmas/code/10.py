@@ -7,8 +7,10 @@ screen.setup(560, 560)
 screen.title('Гірлянда в сутінках')
 screen.bgcolor("#0d2437")
 screen.tracer(0)
-background = turtle.Turtle(visible=False)
-foreground = turtle.Turtle(visible=False)
+background = turtle.Turtle()
+background.hideturtle()
+foreground = turtle.Turtle()
+foreground.hideturtle()
 pen = background
 
 def line(points, color="#fff", width=2, fill=None):
@@ -84,15 +86,15 @@ def draw_motion(t):
 
 # Нерухомий фон малюємо один раз. У кожному кадрі стираємо
 # лише рухомий шар і малюємо його знову для нового значення t.
-from time import monotonic
+from time import time
 
 draw_scene()
 pen = foreground
-start = monotonic()
+start = time()
 PERIOD = 4.0
 
 def frame():
-    t = ((monotonic()-start) % PERIOD) / PERIOD
+    t = ((time()-start) % PERIOD) / PERIOD
     foreground.clear()
     draw_motion(t)
     screen.update()

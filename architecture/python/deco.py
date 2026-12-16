@@ -27,7 +27,8 @@ screen.setup(620, 430)
 screen.title("Ар-деко")
 screen.bgcolor("#f8fbf9")
 screen.tracer(0)
-pen = turtle.Turtle(visible=False)
+pen = turtle.Turtle()
+pen.hideturtle()
 pen.speed(0)
 
 # Кожен рядок додає частину будівлі. Можна змінити колір або товщину.
@@ -64,4 +65,4 @@ draw_line([(107, -82), (118, -82), (118, -94), (107, -94), (107, -82)], "#355f94
 draw_line([(-137, -103), (137, -103), (137, -111), (-137, -111), (-137, -103)], "#355f94", 2, "#7f9fbd")
 
 screen.update()
-screen.exitonclick()
+turtle.done()

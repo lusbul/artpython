@@ -27,7 +27,8 @@ screen.setup(620, 430)
 screen.title("Модерн (ар-нуво)")
 screen.bgcolor("#f8fbf9")
 screen.tracer(0)
-pen = turtle.Turtle(visible=False)
+pen = turtle.Turtle()
+pen.hideturtle()
 pen.speed(0)
 
 # Кожен рядок додає частину будівлі. Можна змінити колір або товщину.
@@ -67,4 +68,4 @@ draw_line([(92, -76), (89, -52), (95, -39), (105, -26), (104, -12)], "#2b6969", 
 draw_line([(-141, -97), (141, -97), (141, -105), (-141, -105), (-141, -97)], "#2b6969", 2, "#8abaac")
 
 screen.update()
-screen.exitonclick()
+turtle.done()

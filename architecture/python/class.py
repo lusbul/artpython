@@ -27,7 +27,8 @@ screen.setup(620, 430)
 screen.title("Класицизм")
 screen.bgcolor("#f8fbf9")
 screen.tracer(0)
-pen = turtle.Turtle(visible=False)
+pen = turtle.Turtle()
+pen.hideturtle()
 pen.speed(0)
 
 # Кожен рядок додає частину будівлі. Можна змінити колір або товщину.
@@ -68,4 +69,4 @@ draw_line([(-172, -65), (-86, -65)], "#445560", 1.7)
 draw_line([(86, -65), (172, -65)], "#445560", 1.7)
 
 screen.update()
-screen.exitonclick()
+turtle.done()
