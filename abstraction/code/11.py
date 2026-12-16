@@ -7,9 +7,8 @@ screen.setup(560, 560)
 screen.title('Електричні кола')
 screen.bgcolor("#f4ede1")
 screen.tracer(0)
-background = turtle.Turtle(visible=False)
-foreground = turtle.Turtle(visible=False)
-pen = background
+pen = turtle.Turtle()
+pen.hideturtle()
 
 def line(points, color="#fff", width=2, fill=None):
     if len(points) < 2:
