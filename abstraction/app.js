@@ -98,7 +98,7 @@ $('speed').addEventListener('input',()=>{$('speed-label').value=$('speed').value
 $('png').addEventListener('click',()=>{if(!selected||!model)return;scene.toBlob(blob=>{if(!blob)return;const a=element('a');const url=URL.createObjectURL(blob);a.href=url;a.download='turtle-abstraction-'+selected.id+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});});
 $('copy').addEventListener('click',async()=>{
  try{
-  if(!copyData&&selected){const r=await fetch('code/'+selected.id+'.py');if(!r.ok)throw Error();copyData=await r.text();}
+  copyData=$('python').value;
   if(!copyData)throw Error();await navigator.clipboard.writeText(copyData);$('copy-status').textContent='Код скопійовано.';
  }catch{$('copy-status').textContent='Не вдалося скопіювати. Скористайтеся кнопкою «Завантажити .py».';}
 });
@@ -150,3 +150,4 @@ async function route(){
 $('all-projects').addEventListener('click',()=>{filter='all';cards();});
 window.addEventListener('hashchange',route);
 artistCards();cards();route();
+
