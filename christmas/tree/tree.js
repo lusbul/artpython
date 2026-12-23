@@ -84,6 +84,14 @@ const params=new URLSearchParams(location.hash.slice(1));group=params.get('group
 function randomToken(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),v=>v.toString(16).padStart(2,'0')).join('')}
 try{device=localStorage.getItem('pohon-turtle-device')||'';if(!valid(device)){device=randomToken();localStorage.setItem('pohon-turtle-device',device)}}catch{device=randomToken()}
 if(!valid(group))group='';if(!valid(teacher))teacher='';
+let retryDraft=null;try{const v=JSON.parse(localStorage.getItem('pohon-turtle-unsent-v2')||'null');if(v&&valid(v.token)&&typeof v.fingerprint==='string')retryDraft=v;}catch{}
+async function ornamentToken(g,k,body){
+ const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(g+'\n'+k+'\n'+body));
+ const fingerprint=Array.from(new Uint8Array(raw),x=>x.toString(16).padStart(2,'0')).join('');
+ if(retryDraft?.fingerprint===fingerprint)return retryDraft.token;
+ retryDraft={fingerprint,token:randomToken()};try{localStorage.setItem('pohon-turtle-unsent-v2',JSON.stringify(retryDraft))}catch{}
+ return retryDraft.token;
+}
 function e(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n}
 function paint(parent,ops){for(const o of ops){if(o.kind==='dot'){parent.append(e('circle',{cx:o.x,cy:o.y,r:o.r,fill:o.fill}));}else if(o.kind==='polygon'){parent.append(e('polygon',{points:o.points.map(p=>p.join(',')).join(' '),fill:o.fill}));}else if(o.kind==='line'){parent.append(e('polyline',{points:o.points.map(p=>p.join(',')).join(' '),fill:'none',stroke:o.stroke,'stroke-width':o.width,'stroke-linecap':'round','stroke-linejoin':'round'}));}}}
 function sample(svg,ops){svg.replaceChildren();svg.setAttribute('viewBox','-60 -60 120 120');const g=e('g',{transform:'scale(1,-1)'});paint(g,ops);svg.append(g);}
@@ -100,7 +108,7 @@ function renderTree(){
  const bg=e('rect',{x:-def.extent,y:-def.extent,width:def.extent*2,height:def.extent*2,fill:'#102b40',rx:20});svg.append(bg);const g=e('g',{transform:'scale(1,-1)'});paint(g,def.ops);
  entries.forEach((entry,i)=>{const slot=def.slots[i];if(!slot)return;const item=e('g',{transform:'translate('+slot.x+','+slot.y+')'});if(entry.mine){item.append(e('rect',{x:-61,y:-61,width:122,height:122,rx:17,fill:'#ffffff0a',stroke:'#ffe284','stroke-width':3,'stroke-dasharray':'7 5'}))}paint(item,entry.ops);item.append(e('title',{},TEMPLATES[entry.kind]?.name+(entry.mine?' — моя прикраса':'')+' №'+entry.id));g.append(item)});svg.append(g);
  // Labels are outside the flipped Turtle coordinate layer.
- for(const [i,entry] of entries.entries()){if(!entry.mine)continue;const s=def.slots[i];if(s)svg.append(e('text',{x:s.x,y:-s.y+72,'text-anchor':'middle',fill:'#fff2b4','font-size':16,'font-weight':'700'},'Моя №'+entry.id))}
+ for(const [i,entry] of entries.entries()){if(!entry.mine)continue;const s=def.slots[i];if(s)svg.append(e('text',{x:s.x,y:-s.y+72,'text-anchor':'middle',fill:'#fff2b4','font-size':16,'font-weight':'700'},'Остання моя №'+entry.id))}
  $('count').textContent=entries.length+' '+(entries.length===1?'прикраса':entries.length>=2&&entries.length<=4?'прикраси':'прикрас');
  $('treeIntro').textContent=entries.length?'Кожна прикраса намальована завантаженим кодом Turtle.':(teacher?'Поки немає прийнятих прикрас.':'Поки ялинка без прикрас. Твоя робота може стати першою.');
 }
@@ -131,7 +139,7 @@ function renderPending(rows){
   content.append(h,btn);card.append(svg,content);list.append(card);
  }
 }
-async function refresh(){if(!group||busy||modBusy)return;try{const data=await req('/api/tree');works=data.works;connected=true;setRoomStatus(data.pendingMine?'Вашу прикрасу надіслано. Очікує на прийняття викладачкою.':'Спільна ялинка онлайн · оновлюється автоматично.','good');renderTree();if(teacher){try{const mod=await req('/api/moderation',null,{'X-Teacher-Token':teacher});renderPending(mod.pending)}catch(err){modStatus('Не вдалося отримати нові прикраси. '+err.message,'bad')}}}catch(err){connected=false;setRoomStatus('Не вдалося оновити спільну ялинку. '+err.message,'bad')}}
+async function refresh(){if(!group||busy||modBusy)return;try{const data=await req('/api/tree');works=data.works;connected=true;setRoomStatus(data.pendingMine?'Остання прикраса очікує на прийняття викладачкою. Можна надсилати інші.':'Спільна ялинка онлайн · оновлюється автоматично.','good');renderTree();if(teacher){try{const mod=await req('/api/moderation',null,{'X-Teacher-Token':teacher});renderPending(mod.pending)}catch(err){modStatus('Не вдалося отримати нові прикраси. '+err.message,'bad')}}}catch(err){connected=false;setRoomStatus('Не вдалося оновити спільну ялинку. '+err.message,'bad')}}
 function join(newGroup,newTeacher=''){if(!valid(newGroup)){setRoomStatus('Вставте групове посилання або 48-символьний код.','bad');return}group=newGroup;teacher=valid(newTeacher)?newTeacher:'';location.hash='group='+group+(teacher?'&teacher='+teacher:'');$('joinInput').value='';renderMode();refresh();clearInterval(poll);poll=setInterval(refresh,6000)}
 $('join').onclick=()=>{let input=$('joinInput').value.trim();try{const u=new URL(input);input=new URLSearchParams(u.hash.slice(1)).get('group')||input}catch{}join(input)};
 $('refresh').onclick=refresh;
@@ -142,9 +150,16 @@ $('download').onclick=()=>{if(!verify(false))return;saveFile('prykrasa-'+mode+'.
 $('upload').onchange=async()=>{const file=$('upload').files[0];if(!file)return;if(!/\.py$/i.test(file.name)||file.size>48000){setStatus('Оберіть файл Python (.py) до 48 КБ.','bad');return;}try{$('code').value=await file.text();drafts[mode]=$('code').value;saveDrafts();verify(true)}catch(e){setStatus('Не вдалося прочитати файл.','bad')}finally{$('upload').value=''}};
 $('send').onclick=async()=>{
  if(teacher||busy||!verify(false))return;
- if(!group){const idx=localWorks.findIndex(x=>x.kind===mode),id=idx<0?localWorks.length+1:localWorks[idx].id;const item={id,kind:mode,ops:drawing.ops,mine:true};if(idx<0)localWorks.push(item);else localWorks[idx]=item;renderTree();setStatus('Прикрасу додано до пробної ялинки.','good');return;}
+ if(!group){if(localWorks.length>=55){setStatus('Пробна ялинка вже заповнена.','bad');return;}localWorks.push({id:localWorks.length+1,kind:mode,ops:drawing.ops,mine:true});renderTree();setStatus('Прикрасу додано до пробної ялинки. Можна створити ще одну.','good');$('send').textContent='Додати ще одну прикрасу';return;}
  busy=true;$('send').disabled=true;setStatus('Надсилаємо прикрасу викладачці…');
- try{const data=await req('/api/tree',{kind:mode,code:drawing.body});works=data.works;renderTree();const mine=works.find(v=>v.mine);setStatus(data.pendingMine?'Прикрасу надіслано! Вона з’явиться на ялинці після прийняття викладачкою.':mine?'Готово! Ваша прикраса вже на спільній ялинці.':'Прикрасу надіслано.','good');}
+ try{
+  // Кожне нове надсилання має власний випадковий ідентифікатор, а повтор
+  // невдалої спроби використовує той самий, щоб не створити дубліката.
+  const token=await ornamentToken(group,mode,drawing.body);
+  const data=await req('/api/tree',{kind:mode,code:drawing.body},{'X-Participant-Token':token});
+  device=token;try{localStorage.setItem('pohon-turtle-device',device);localStorage.removeItem('pohon-turtle-unsent-v2')}catch{}retryDraft=null;
+  works=data.works;renderTree();const mine=works.find(v=>v.mine);setStatus(data.pendingMine?'Прикрасу надіслано! Можна створити та надіслати ще одну.':mine?'Готово! Прикраса на спільній ялинці. Можна надіслати ще одну.':'Прикрасу надіслано.','good');$('send').textContent='Надіслати ще одну прикрасу';
+ }
  catch(e){setStatus(e.message,'bad')}finally{busy=false;$('send').disabled=false}
 };
 $('treeCode').onclick=()=>{const n=group?works.length:localWorks.length;saveFile('yalynka-bez-prykras.py',blankTreePython(treeDefinition(n)))};
