@@ -1,0 +1,124 @@
+// A bounded interpreter for the documented Python Turtle subset.
+// Never executes arbitrary Python or accesses the network/filesystem.
+const COLORS={blue:'#1766b5',gold:'#ffd74d',yellow:'#ffd74d',white:'#ffffff',black:'#172b3a',navy:'#142f46',orange:'#e5a436',red:'#b92b36',green:'#26745b',lightblue:'#87b9eb',gray:'#788997',grey:'#788997'};
+const START='# POCHATOK PRYKRASY',END='# KINETS PRYKRASY';
+function templateFile(type,code,size=120){return '# Art Python | '+type+'\nimport turtle\n\nscreen = turtle.Screen()\nscreen.setup('+String(size+40)+', '+String(size+40)+')\nscreen.bgcolor("#102B40")\nt = turtle.Turtle()\nt.hideturtle()\nt.speed(0)\n\n'+START+'\n'+code.trim()+'\n'+END+'\n\nscreen.mainloop()\n'}
+function sourceBody(raw){if(typeof raw!=='string'||raw.length>12000)throw Error('Файл має містити не більше 12 000 символів.');raw=raw.replace(/\r\n?/g,'\n').replace(/^\uFEFF/,'');const a=raw.indexOf(START),b=raw.indexOf(END);if(a>=0||b>=0){if(a<0||b<=a)throw Error('Збережіть обидві позначки початку й кінця.');return raw.slice(a+START.length,b).trim()}return raw.trim()}
+function stripComment(s){let q='';for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c===q&&s[i-1]!=='\\')q=''}else if(c==='"'||c==="'")q=c;else if(c==='#')return s.slice(0,i)}return s}
+function splitArgs(s){let depth=0,q='',start=0,out=[];for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c===q&&s[i-1]!=='\\')q=''}else if(c==='"'||c==="'")q=c;else if(c==='(')depth++;else if(c===')')depth--;else if(c===','&&depth===0){out.push(s.slice(start,i).trim());start=i+1}}if(q||depth!==0)throw Error('Перевірте дужки та лапки.');if(s.slice(start).trim())out.push(s.slice(start).trim());return out}
+function expr(s,vars){
+ s=s.trim();if(/^(['"]).*\1$/.test(s)){const x=s.slice(1,-1);if(!/^(#[0-9a-f]{3,6}|[a-z]{1,20})$/i.test(x))throw Error('У рядках використовуйте тільки назви або HEX-коди кольорів.');return x}
+ if(/^[a-z_]\w*$/i.test(s)&&Object.hasOwn(vars,s))return vars[s];
+ const tokens=s.match(/\d+(?:\.\d*)?|\.\d+|[a-z_]\w*|[()+\-*/]/gi)||[];
+ if(tokens.join('')!==s.replace(/\s/g,''))throw Error('Непідтримуваний вираз: '+s);
+ let i=0;const val=()=>{const x=tokens[i++];if(x==='-'||x==='+'){const y=val();return x==='-'?-y:y}if(x==='('){const n=sum();if(tokens[i++]!==')')throw Error('Незакрита дужка.');return n}if(/^\d/.test(x||'')||/^\.\d/.test(x||''))return Number(x);if(x&&Object.hasOwn(vars,x)&&typeof vars[x]==='number')return vars[x];throw Error('Невідоме числове значення: '+(x||''))};
+ const product=()=>{let n=val();while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],v=val();n=op==='*'?n*v:n/v}return n};const sum=()=>{let n=product();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],v=product();n=op==='+'?n+v:n-v}return n};const n=sum();if(i!==tokens.length||!Number.isFinite(n)||Math.abs(n)>1e5)throw Error('Числовий вираз виходить за межі.');return n
+}
+function normalizeColor(c){if(typeof c!=='string')throw Error('Колір має бути текстом у лапках.');c=c.toLowerCase();if(/^#[0-9a-f]{6}$/.test(c))return c;if(/^#[0-9a-f]{3}$/.test(c))return '#'+c.slice(1).split('').map(x=>x+x).join('');if(COLORS[c])return COLORS[c];throw Error('Вкажіть HEX-колір, наприклад "#1766B5".')}
+function compile(raw,limit=60){
+ const body=sourceBody(raw);const lines=body.split('\n').map((s,i)=>({i:i+1,raw:stripComment(s.replace(/\t/g,'    '))})).filter(x=>x.raw.trim()).map(x=>({...x,indent:x.raw.match(/^ */)[0].length,s:x.raw.trim()}));
+ if(lines.length>250)throw Error('Залиште до 250 рядків команд.');let instructions=0,ops=[],vars=Object.create(null),x=0,y=0,h=0,down=true,stroke='#fff',fill='#fff',width=1,capture=null;
+ const number=v=>{if(typeof v!=='number'||!Number.isFinite(v))throw Error('Очікується число.');return v}
+ function extent(px,py,pad=0){if(!Number.isFinite(px)||!Number.isFinite(py)||Math.abs(px)+pad>limit+.0001||Math.abs(py)+pad>limit+.0001)throw Error('Малюнок виходить за межі '+(limit*2)+'×'+(limit*2)+'. Поверніть узгоджені розміри.')}
+ function point(nx,ny){number(nx);number(ny);if(down){extent(x,y,width/2);extent(nx,ny,width/2);ops.push({kind:'line',points:[[x,y],[nx,ny]],stroke,width})}if(capture){extent(nx,ny);capture.points.push([nx,ny])}x=nx;y=ny}
+ function command(name,args){instructions++;if(instructions>1500||ops.length>3500)throw Error('Забагато команд. Спробуйте менші цикли.');
+ const argc=(n,m=n)=>{if(args.length<n||args.length>m)throw Error('Перевірте кількість аргументів '+name+'().')};
+ if(['penup','up','pu'].includes(name)){argc(0);down=false}
+ else if(['pendown','down','pd'].includes(name)){argc(0);down=true}
+ else if(['goto','setpos','setposition'].includes(name)){argc(2);point(number(args[0]),number(args[1]))}
+ else if(['setheading','seth'].includes(name)){argc(1);h=number(args[0])%360}
+ else if(['left','lt','right','rt'].includes(name)){argc(1);h+=(['left','lt'].includes(name)?1:-1)*number(args[0]);h%=360}
+ else if(['forward','fd','backward','back','bk'].includes(name)){argc(1);const n=number(args[0])*(['forward','fd'].includes(name)?1:-1),rad=h*Math.PI/180;point(x+n*Math.cos(rad),y+n*Math.sin(rad))}
+ else if(name==='pensize'||name==='width'){argc(1);width=number(args[0]);if(width<=0||width>12)throw Error('Товщина пера: від 1 до 12.')}
+ else if(name==='color'){argc(1,2);stroke=normalizeColor(args[0]);fill=normalizeColor(args[1]??args[0])}
+ else if(name==='pencolor'){argc(1);stroke=normalizeColor(args[0])}
+ else if(name==='fillcolor'){argc(1);fill=normalizeColor(args[0])}
+ else if(name==='dot'){argc(1,2);let r=number(args[0])/2;if(r<=0)throw Error('Діаметр має бути додатний.');extent(x,y,r);ops.push({kind:'dot',x,y,r,fill:normalizeColor(args[1]??stroke)})}
+ else if(name==='begin_fill'){argc(0);if(capture)throw Error('Спочатку завершіть попередню заливку.');capture={points:[[x,y]],index:ops.length}}
+ else if(name==='end_fill'){argc(0);if(!capture)throw Error('Перед end_fill() потрібна begin_fill().');if(capture.points.length>=3)ops.splice(capture.index,0,{kind:'polygon',points:capture.points,fill});capture=null}
+ else if(name==='circle'){argc(1,2);const r=number(args[0]),arc=number(args[1]??360);if(!r||Math.abs(arc)>360)throw Error('Коло: радіус ненульовий, дуга до 360°.');const sign=r>0?1:-1,rad=h*Math.PI/180,cx=x-r*Math.sin(rad),cy=y+r*Math.cos(rad),ang=Math.atan2(y-cy,x-cx),steps=Math.max(1,Math.ceil(Math.abs(arc)/12));for(let j=1;j<=steps;j++){const theta=ang+sign*arc*Math.PI/180*j/steps;point(cx+Math.abs(r)*Math.cos(theta),cy+Math.abs(r)*Math.sin(theta))}h=(h+sign*arc)%360}
+ else if(['hideturtle','showturtle','ht','st','speed'].includes(name)){}
+ else throw Error('Команда t.'+name+'() не підтримується. Використайте команди Turtle із шаблону.');
+ }
+ function run(start,stop,indent){let i=start;while(i<stop){const row=lines[i];if(row.indent!==indent)throw Error('Перевірте відступи, рядок '+row.i+'.');if(++instructions>1500)throw Error('Забагато команд.');
+ try{const loop=row.s.match(/^for ([A-Za-z_]\w*) in range\((.*)\):$/);if(loop){let j=i+1;while(j<stop&&lines[j].indent>indent)j++;if(j===i+1)throw Error('Потрібне тіло циклу.');const a=splitArgs(loop[2]).map(t=>number(expr(t,vars)));if(a.length<1||a.length>3||a.some(n=>!Number.isInteger(n)))throw Error('range() приймає цілі числа.');const min=a.length===1?0:a[0],max=a.length===1?a[0]:a[1],step=a[2]??1;if(step===0||Math.abs(max-min)/Math.abs(step)>80)throw Error('Цикл має містити не більше 80 повторів.');for(let z=min;step>0?z<max:z>max;z+=step){vars[loop[1]]=z;run(i+1,j,lines[i+1].indent)}i=j;continue}
+ const assignment=row.s.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);if(assignment){vars[assignment[1]]=expr(assignment[2],vars);i++;continue;}
+ const call=row.s.match(/^t\.([a-z_]+)\s*\((.*)\)$/);if(!call)throw Error('Пишіть t.команда(...), змінну або for ... in range(...).');command(call[1],splitArgs(call[2]).map(s=>expr(s,vars)));i++;
+ }catch(e){if(e.message.startsWith('Рядок '))throw e;throw Error('Рядок '+row.i+': '+e.message)}
+ }}
+ if(lines.length)run(0,lines.length,0);if(capture)throw Error('Завершіть заливку через t.end_fill().');if(!ops.length)throw Error('Малюнок порожній. Додайте команди малювання.');return {body,ops};
+}
+function treeDefinition(count){let rows=5;while(rows*(rows+1)/2<count&&rows<10)rows++;let top=(rows-1)*65+110,bottom=-(rows-1)*65-80;const maxW=(rows-1)*65+70;let code='t.penup()\nt.color("#62492D", "#85613D")\nt.goto(-32, '+bottom+')\nt.begin_fill()\nt.pendown()\nt.goto(32, '+bottom+')\nt.goto(32, '+(bottom-65)+')\nt.goto(-32, '+(bottom-65)+')\nt.goto(-32, '+bottom+')\nt.end_fill()\n';
+ const colors=['#205647','#286b57','#328267','#43a080'];for(let i=0;i<4;i++){const base=bottom+(top-bottom)*i*.20,half=maxW*(1-i*.22),tip=base+(top-bottom)*(.56+i*.015);code+='t.penup()\nt.color("'+colors[i]+'", "'+colors[i]+'")\nt.goto(0, '+Math.min(tip,top)+')\nt.begin_fill()\nt.pendown()\nt.goto('+(-half)+', '+base+')\nt.goto('+half+', '+base+')\nt.goto(0, '+Math.min(tip,top)+')\nt.end_fill()\n'}
+ const slots=[];for(let row=0;row<rows;row++)for(let j=0;j<=row;j++)slots.push({x:(j-row/2)*130,y:(rows-1)*65-row*130+25});const extent=Math.ceil(Math.max(maxW+65,Math.abs(bottom-65)+40,top+40));return {rows,slots,extent,code,ops:compile(code,extent).ops};}
+
+const TEMPLATES={"snowman":{"name":"Сніговик","icon":"⛄","task":"Змініть колір шарфа і ґудзиків. Додайте орнамент синім і жовтим.","code":"BLUE = \"#1766B5\"\nYELLOW = \"#FFD74D\"\nWHITE = \"#FDFDF5\"\n# Нижня та верхня кульки сніговика\nt.penup()\nt.goto(0, -30)\nt.dot(54, WHITE)\nt.goto(0, 9)\nt.dot(38, WHITE)\n# Оченята\nt.goto(-7, 14)\nt.dot(4, \"#142F46\")\nt.goto(7, 14)\nt.dot(4, \"#142F46\")\n# Ніс\nt.goto(0, 7)\nt.dot(6, \"#E5A436\")\n# Синій шарф\nt.color(BLUE)\nt.pensize(8)\nt.goto(-28, -8)\nt.pendown()\nt.goto(22, -8)\nt.penup()\nt.goto(17, -8)\nt.pendown()\nt.goto(26, -29)\n# Жовті ґудзики\nt.penup()\nfor i in range(3):\n    t.goto(0, -19-i*9)\n    t.dot(6, YELLOW)\n# Шапочка\nt.color(BLUE, BLUE)\nt.goto(-18, 26)\nt.begin_fill()\nt.pendown()\nt.goto(-14, 46)\nt.goto(14, 46)\nt.goto(18, 26)\nt.goto(-18, 26)\nt.end_fill()\nt.penup()\nt.goto(0, 48)\nt.dot(12, YELLOW)"},"ball":{"name":"Куля","icon":"🔵","task":"Створіть візерунок для синьої кульки. Змініть колір ліній або кількість крапок.","code":"BLUE = \"#1766B5\"\nYELLOW = \"#FFD74D\"\nt.penup()\nt.goto(0, -2)\nt.dot(90, BLUE)\n# Золотий обідок\nt.goto(0, -47)\nt.setheading(0)\nt.pencolor(YELLOW)\nt.pensize(3)\nt.pendown()\nt.circle(45)\nt.penup()\n# Декоративні крапки\nfor i in range(7):\n    t.goto(-30 + i*10, 0)\n    t.dot(7, YELLOW)\nfor i in range(5):\n    t.goto(-20 + i*10, 17)\n    t.dot(5, \"#FFF2BA\")\n    t.goto(-20 + i*10, -17)\n    t.dot(5, \"#FFF2BA\")\n# Кріплення кульки\nt.goto(0, 49)\nt.dot(12, YELLOW)"},"star":{"name":"Зірка","icon":"⭐","task":"Оформіть зірку у синьо-жовтих кольорах. Додайте крапки або змініть обведення.","code":"BLUE = \"#1766B5\"\nYELLOW = \"#FFD74D\"\nt.penup()\nt.goto(0, 48)\nt.setheading(-72)\nt.pensize(3)\nt.color(BLUE, YELLOW)\nt.pendown()\nt.begin_fill()\nfor i in range(5):\n    t.forward(34)\n    t.left(72)\n    t.forward(34)\n    t.right(144)\nt.end_fill()\nt.penup()\nt.goto(0, 0)\nt.dot(22, BLUE)\nt.dot(10, \"#FFF2BA\")"},"garland":{"name":"Гірлянда","icon":"💡","task":"Задайте свій ритм синіх і жовтих лампочок. Змініть їхні кольори, не змінюючи розміри прикраси.","code":"BLUE = \"#1766B5\"\nYELLOW = \"#FFD74D\"\n# Дріт гірлянди\nt.penup()\nt.goto(-47, 25)\nt.color(\"#E6DDB9\")\nt.pensize(4)\nt.pendown()\nt.goto(-23, 1)\nt.goto(0, -12)\nt.goto(23, 1)\nt.goto(47, 25)\n# Лампочки\nt.penup()\nt.goto(-42, 11)\nt.dot(16, BLUE)\nt.goto(-22, -11)\nt.dot(16, YELLOW)\nt.goto(0, -26)\nt.dot(16, BLUE)\nt.goto(22, -11)\nt.dot(16, YELLOW)\nt.goto(42, 11)\nt.dot(16, BLUE)\n# Святкові відблиски\nfor i in range(3):\n    t.goto(-24+i*24, 30)\n    t.dot(6, YELLOW)"}};
+const API="https://pohon-turtle-tree.lus0561.chatgpt.site";
+
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const valid=x=>/^[a-f0-9]{48}$/.test(x||'');
+let group='',teacher='',device='',mode='snowman',works=[],localWorks=[],drawing=null,busy=false,connected=false,poll=null;
+const drafts={};
+const params=new URLSearchParams(location.hash.slice(1));group=params.get('group')||'';teacher=params.get('teacher')||'';
+function randomToken(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),v=>v.toString(16).padStart(2,'0')).join('')}
+try{device=localStorage.getItem('pohon-turtle-device')||'';if(!valid(device)){device=randomToken();localStorage.setItem('pohon-turtle-device',device)}}catch{device=randomToken()}
+if(!valid(group))group='';if(!valid(teacher))teacher='';
+function e(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n}
+function paint(parent,ops){for(const o of ops){if(o.kind==='dot'){parent.append(e('circle',{cx:o.x,cy:o.y,r:o.r,fill:o.fill}));}else if(o.kind==='polygon'){parent.append(e('polygon',{points:o.points.map(p=>p.join(',')).join(' '),fill:o.fill}));}else if(o.kind==='line'){parent.append(e('polyline',{points:o.points.map(p=>p.join(',')).join(' '),fill:'none',stroke:o.stroke,'stroke-width':o.width,'stroke-linecap':'round','stroke-linejoin':'round'}));}}}
+function sample(svg,ops){svg.replaceChildren();svg.setAttribute('viewBox','-60 -60 120 120');const g=e('g',{transform:'scale(1,-1)'});paint(g,ops);svg.append(g);}
+function saveFile(name,text,type='text/plain;charset=utf-8'){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+function setStatus(text,kind=''){const s=$('status');s.textContent=text;s.className='status '+kind;}
+function setRoomStatus(text,kind=''){const s=$('roomStatus');s.textContent=text;s.className='status '+kind}
+function editorChanged(){drafts[mode]=$('code').value;drawing=null;$('send').disabled=true;setStatus('Код змінено. Натисніть «Перевірити малюнок».');}
+function select(kind){if(!TEMPLATES[kind])return;mode=kind;document.querySelectorAll('.choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));$('code').value=drafts[kind]??templateFile(TEMPLATES[kind].name,TEMPLATES[kind].code);$('task').textContent=TEMPLATES[kind].task;verify(false);}
+function verify(notify=true){try{drawing=compile($('code').value);sample($('preview'),drawing.ops);$('send').disabled=busy;$('send').textContent=group?'Додати мою прикрасу на спільну ялинку':'Додати прикрасу на пробну ялинку';if(notify)setStatus('Малюнок готовий! Розміри 120 × 120 збережено.','good');else setStatus('Змініть код або завантажте свій .py.');return true}catch(x){drawing=null;$('preview').replaceChildren();$('send').disabled=true;setStatus(x.message,'bad');return false}}
+function createCards(){for(const [id,v] of Object.entries(TEMPLATES)){const b=document.createElement('button');b.type='button';b.className='choice';b.dataset.kind=id;b.setAttribute('aria-pressed','false');const svg=e('svg',{'aria-hidden':'true'});sample(svg,compile(v.code).ops);const label=document.createElement('span');label.textContent=v.name;b.append(svg,label);b.onclick=()=>select(id);$('choices').append(b)}}
+function renderTree(){
+ const entries=group?works:localWorks;const def=treeDefinition(entries.length);const svg=$('tree');svg.replaceChildren();svg.setAttribute('viewBox',[-def.extent,-def.extent,def.extent*2,def.extent*2].join(' '));
+ // The branches are generated from the same Turtle commands as the downloadable Python tree.
+ const bg=e('rect',{x:-def.extent,y:-def.extent,width:def.extent*2,height:def.extent*2,fill:'#102b40',rx:20});svg.append(bg);const g=e('g',{transform:'scale(1,-1)'});paint(g,def.ops);
+ entries.forEach((entry,i)=>{const slot=def.slots[i];if(!slot)return;const item=e('g',{transform:'translate('+slot.x+','+slot.y+')'});if(entry.mine){item.append(e('rect',{x:-61,y:-61,width:122,height:122,rx:17,fill:'#ffffff0a',stroke:'#ffe284','stroke-width':3,'stroke-dasharray':'7 5'}))}paint(item,entry.ops);item.append(e('title',{},TEMPLATES[entry.kind]?.name+(entry.mine?' — моя прикраса':'')+' №'+entry.id));g.append(item)});svg.append(g);
+ // Labels are outside the flipped Turtle coordinate layer.
+ for(const [i,entry] of entries.entries()){if(!entry.mine)continue;const s=def.slots[i];if(s)svg.append(e('text',{x:s.x,y:-s.y+72,'text-anchor':'middle',fill:'#fff2b4','font-size':16,'font-weight':'700'},'Моя №'+entry.id))}
+ $('count').textContent=entries.length+' '+(entries.length===1?'прикраса':entries.length>=2&&entries.length<=4?'прикраси':'прикрас');
+ $('treeIntro').textContent=entries.length?'Кожна прикраса намальована завантаженим кодом Turtle.':'Поки ялинка без прикрас. Твоя робота може стати першою.';
+}
+function renderMode(){
+ $('roomEntry').hidden=!!group;$('teacherControls').hidden=!group||!teacher;
+ $('roomTitle').textContent=group?'Спільна ялинка групи «Погонь»':'Пробна ялинка на цьому пристрої';
+ $('send').textContent=group?'Додати мою прикрасу на спільну ялинку':'Додати прикрасу на пробну ялинку';
+ if(!group)setRoomStatus('Для спільної ялинки відкрийте групове посилання від викладача. Тут можна потренуватися.');
+ renderTree();
+}
+async function req(path,body,extra={}){
+ const r=await fetch(API+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+group,'X-Participant-Token':device,...(body?{'Content-Type':'application/json'}:{}),...extra},body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit'});const data=await r.json();if(!r.ok)throw Error(data.error||'Не вдалося під’єднатися.');return data
+}
+async function refresh(){if(!group||busy)return;try{const data=await req('/api/tree');works=data.works;connected=true;setRoomStatus('Спільна ялинка онлайн · оновлюється автоматично.','good');renderTree()}catch(err){connected=false;setRoomStatus('Не вдалося оновити спільну ялинку. '+err.message,'bad')}}
+function join(newGroup,newTeacher=''){if(!valid(newGroup)){setRoomStatus('Вставте групове посилання або 48-символьний код.','bad');return}group=newGroup;teacher=valid(newTeacher)?newTeacher:'';location.hash='group='+group+(teacher?'&teacher='+teacher:'');$('joinInput').value='';renderMode();refresh();clearInterval(poll);poll=setInterval(refresh,6000)}
+$('join').onclick=()=>{let input=$('joinInput').value.trim();try{const u=new URL(input);input=new URLSearchParams(u.hash.slice(1)).get('group')||input}catch{}join(input)};
+$('refresh').onclick=refresh;
+$('code').addEventListener('input',editorChanged);
+$('verify').onclick=()=>verify(true);
+$('restore').onclick=()=>{delete drafts[mode];select(mode);setStatus('Повернули початковий шаблон.');};
+$('download').onclick=()=>{if(!verify(false))return;saveFile('prykrasa-'+mode+'.py',templateFile(TEMPLATES[mode].name,drawing.body))};
+$('upload').onchange=async()=>{const file=$('upload').files[0];if(!file)return;if(!/\.py$/i.test(file.name)||file.size>48000){setStatus('Оберіть файл Python (.py) до 48 КБ.','bad');return;}try{$('code').value=await file.text();drafts[mode]=$('code').value;verify(true)}catch(e){setStatus('Не вдалося прочитати файл.','bad')}finally{$('upload').value=''}};
+$('send').onclick=async()=>{
+ if(busy||!verify(false))return;
+ if(!group){const idx=localWorks.findIndex(x=>x.kind===mode),id=idx<0?localWorks.length+1:localWorks[idx].id;const item={id,kind:mode,ops:drawing.ops,mine:true};if(idx<0)localWorks.push(item);else localWorks[idx]=item;renderTree();setStatus('Прикрасу додано до пробної ялинки.','good');return;}
+ busy=true;$('send').disabled=true;setStatus('Додаємо малюнок на спільну ялинку…');
+ try{const data=await req('/api/tree',{kind:mode,code:drawing.body});works=data.works;renderTree();const mine=works.find(v=>v.mine);setStatus('Готово! Ваша прикраса №'+mine.id+' вже на спільній ялинці. Її можна оновити з цього пристрою.','good');}
+ catch(e){setStatus(e.message,'bad')}finally{busy=false;$('send').disabled=false}
+};
+$('treeCode').onclick=()=>{const n=group?works.length:localWorks.length,def=treeDefinition(n);saveFile('yalynka-bez-prykras.py',templateFile('Ялинка',def.code,def.extent*2))};
+$('saveSvg').onclick=()=>{let svg=$('tree').cloneNode(true);svg.setAttribute('xmlns',NS);saveFile('pohon-yalynka.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml;charset=utf-8')};
+$('copyJoin').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'#group='+group);setRoomStatus('Групове посилання скопійовано.','good')}catch{setRoomStatus('Скопіюйте адресу групової сторінки без параметра teacher.')}};
+$('exportCode').onclick=async()=>{
+ try{
+ const data=await req('/api/export',null,{'X-Teacher-Token':teacher}),def=treeDefinition(data.works.length);
+ const pre='import turtle\n\nscreen = turtle.Screen()\nscreen.setup('+String(def.extent*2+40)+', '+String(def.extent*2+40)+')\nscreen.bgcolor("#102B40")\npen = turtle.Turtle()\npen.hideturtle()\npen.speed(0)\nt = pen\n\n'+def.code+'\n\n';
+ const wrapper='class MovedTurtle:\n    def __init__(self, pen, x, y):\n        self.pen, self.x, self.y = pen, x, y\n        pen.penup()\n        pen.goto(x, y)\n        pen.setheading(0)\n        pen.color("#ffffff")\n        pen.pensize(1)\n        pen.pendown()\n    def goto(self, x, y):\n        return self.pen.goto(self.x + x, self.y + y)\n    setpos = goto\n    setposition = goto\n    def __getattr__(self, name):\n        return getattr(self.pen, name)\n\n';
+ let content=pre+wrapper;data.works.forEach((w,i)=>{const s=def.slots[i],body=sourceBody(w.code);content+='# Прикраса '+w.id+'\ndef ornament_'+i+'(t):\n'+body.split('\n').map(l=>'    '+l).join('\n')+'\nornament_'+i+'(MovedTurtle(pen, '+s.x+', '+s.y+'))\n\n'});
+ content+='screen.mainloop()\n';saveFile('pohon-spilna-yalynka.py',content);setRoomStatus('Спільний Python-код підготовлено.','good');
+ }catch(e){setRoomStatus(e.message,'bad')}
+};
+createCards();select(mode);renderMode();if(group){refresh();poll=setInterval(refresh,6000)}
